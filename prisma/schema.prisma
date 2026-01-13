@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model project_group {
+  project_group_id                             Int                    @id @default(autoincrement())
+  project_group_name                           String                 @db.VarChar(150)
+  project_type_id                              Int?
+  guide_staff_name                             String?                @db.VarChar(150)
+  project_title                                String?                @db.VarChar(200)
+  project_area                                 String?                @db.VarChar(150)
+  project_description                          String?
+  average_cpi                                  Decimal?               @db.Decimal(4, 2)
+  convener_staff_id                            Int?
+  expert_staff_id                              Int?
+  description                                  String?
+  created                                      DateTime?              @default(now()) @db.Timestamp(6)
+  modified                                     DateTime?              @default(now()) @db.Timestamp(6)
+  staff_project_group_convener_staff_idTostaff staff?                 @relation("project_group_convener_staff_idTostaff", fields: [convener_staff_id], references: [staff_id], onDelete: NoAction, onUpdate: NoAction)
+  staff_project_group_expert_staff_idTostaff   staff?                 @relation("project_group_expert_staff_idTostaff", fields: [expert_staff_id], references: [staff_id], onDelete: NoAction, onUpdate: NoAction)
+  project_type                                 project_type?          @relation(fields: [project_type_id], references: [project_type_id], onDelete: NoAction, onUpdate: NoAction)
+  project_group_member                         project_group_member[]
+  project_meeting                              project_meeting[]
+}
+
+model project_group_member {
+  project_group_member_id Int            @id @default(autoincrement())
+  project_group_id        Int?
+  student_id              Int?
+  is_group_leader         Boolean?       @default(false)
+  student_cgpa            Decimal?       @db.Decimal(4, 2)
+  description             String?
+  created                 DateTime?      @default(now()) @db.Timestamp(6)
+  modified                DateTime?      @default(now()) @db.Timestamp(6)
+  project_group           project_group? @relation(fields: [project_group_id], references: [project_group_id], onDelete: Cascade, onUpdate: NoAction)
+  student                 student?       @relation(fields: [student_id], references: [student_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model project_meeting {
+  project_meeting_id         Int                          @id @default(autoincrement())
+  project_group_id           Int?
+  guide_staff_id             Int?
+  meeting_datetime           DateTime?                    @db.Timestamp(6)
+  meeting_purpose            String?
+  meeting_location           String?                      @db.VarChar(150)
+  meeting_notes              String?
+  meeting_status             String?                      @db.VarChar(50)
+  meeting_status_description String?
+  meeting_status_datetime    DateTime?                    @db.Timestamp(6)
+  description                String?
+  created                    DateTime?                    @default(now()) @db.Timestamp(6)
+  modified                   DateTime?                    @default(now()) @db.Timestamp(6)
+  staff                      staff?                       @relation(fields: [guide_staff_id], references: [staff_id], onDelete: NoAction, onUpdate: NoAction)
+  project_group              project_group?               @relation(fields: [project_group_id], references: [project_group_id], onDelete: Cascade, onUpdate: NoAction)
+  project_meeting_attendance project_meeting_attendance[]
+}
+
+model project_meeting_attendance {
+  project_meeting_attendance_id Int              @id @default(autoincrement())
+  project_meeting_id            Int?
+  student_id                    Int?
+  is_present                    Boolean?         @default(false)
+  attendance_remarks            String?          @db.VarChar(100)
+  description                   String?
+  created                       DateTime?        @default(now()) @db.Timestamp(6)
+  modified                      DateTime?        @default(now()) @db.Timestamp(6)
+  project_meeting               project_meeting? @relation(fields: [project_meeting_id], references: [project_meeting_id], onDelete: Cascade, onUpdate: NoAction)
+  student                       student?         @relation(fields: [student_id], references: [student_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model project_type {
+  project_type_id   Int             @id @default(autoincrement())
+  project_type_name String          @db.VarChar(100)
+  description       String?
+  created           DateTime?       @default(now()) @db.Timestamp(6)
+  modified          DateTime?       @default(now()) @db.Timestamp(6)
+  project_group     project_group[]
+}
+
+model staff {
+  staff_id                                             Int               @id @default(autoincrement())
+  staff_name                                           String            @db.VarChar(150)
+  phone                                                String?           @db.VarChar(20)
+  email                                                String?           @db.VarChar(150)
+  password                                             String?           @db.VarChar(255)
+  description                                          String?
+  created                                              DateTime?         @default(now()) @db.Timestamp(6)
+  modified                                             DateTime?         @default(now()) @db.Timestamp(6)
+  project_group_project_group_convener_staff_idTostaff project_group[]   @relation("project_group_convener_staff_idTostaff")
+  project_group_project_group_expert_staff_idTostaff   project_group[]   @relation("project_group_expert_staff_idTostaff")
+  project_meeting                                      project_meeting[]
+}
+
+model student {
+  student_id                 Int                          @id @default(autoincrement())
+  student_name               String                       @db.VarChar(150)
+  phone                      String?                      @db.VarChar(20)
+  email                      String?                      @db.VarChar(150)
+  password                   String?                      @db.VarChar(255)
+  description                String?
+  created                    DateTime?                    @default(now()) @db.Timestamp(6)
+  modified                   DateTime?                    @default(now()) @db.Timestamp(6)
+  project_group_member       project_group_member[]
+  project_meeting_attendance project_meeting_attendance[]
+}
